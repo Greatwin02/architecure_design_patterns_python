@@ -22,7 +22,10 @@ This is the as-is picture. Update it when a refactor moves a responsibility out 
 
 ```mermaid
 graph TB
+   ```mermaid
+graph TB
     client[HTTP client]
+    decorator[decorators/request_log.py]
 
     subgraph Handlers
         getAct[GET activities]
@@ -36,7 +39,8 @@ graph TB
         targets[GET targets]
     end
 
-    client --> Handlers
+    client --> decorator
+    decorator --> Handlers
     getAct ~~~ postAct
     postAct ~~~ postLog
     postLog ~~~ undo
@@ -56,16 +60,15 @@ graph TB
     getCal -->|reads| logs3[logs.json]
     getCal -->|reads| a4[activities.json]
     postUser -->|writes| user1[user.json]
-    stats -->|reads| requests[REQUESTS]
+    stats -->|reads| requests[Requests singleton/requests.py]
     targets -->|reads| user2[user.json]
     targets -->|reads| logs4[logs.json]
     targets -->|reads| a5[activities.json]
     targets --> bands[LIFESTYLE_ACTIVITY]
     bands --> names[ACTIVITY_FOR_API]
     names -->|calls| macros[Macros API]
-    Handlers -->|each call updates| requests
+    decorator -->|updates| requests
 ```
-
 ## What it does
 
 Ten activities in `data/activities.json` each have calories burned per 60 minutes. A logged session stores the activity name, the minutes, and the time in `data/logs.json`. Burned calories are `round(calories_per_60_min * minutes / 60)` and are calculated when needed, not stored on the log.
@@ -89,7 +92,7 @@ The sample sessions in `data/logs.json` are dated around 10 October 2026. A shor
 Use Python 3.9 or newer. Run these commands from the project root. The JSON paths are relative to that directory.
 
 ```bash
-python3 -m venv .venv
+python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python app.py
@@ -143,17 +146,19 @@ Add an activity.
 macOS and Linux:
 
 ```bash
-curl -X POST http://127.0.0.1:5000/activities \
-  -H 'Content-Type: application/json' \
-  -d '{"name": "boxing", "calories_per_60_min": 540}'
+curl.exe -X POST http://127.0.0.1:5000/activities `
+>>   -H "Content-Type: application/json" `
+>>   -d '{"name": "boxing", "calories_per_60_min": 540}'
 ```
 
 Windows (PowerShell):
 
-```powershell
 curl.exe -X POST http://127.0.0.1:5000/activities `
-  -H "Content-Type: application/json" `
-  -d '{"name": "boxing", "calories_per_60_min": 540}'
+>>   -H "Content-Type: application/json" `
+>>   -d '{"name": "boxing", "calories_per_60_min": 540}'
+
+```powershell
+'
 ```
 
 Log a session.
@@ -298,5 +303,5 @@ The end-to-end test calls every endpoint, including invalid input, calorie windo
 
 ```bash
 source .venv/bin/activate
-python -m unittest test_e2e.py -v
+.\.venv\Scripts\Activate.ps1
 ```
